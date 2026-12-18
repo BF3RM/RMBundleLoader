@@ -61,7 +61,11 @@ function BundleLoader:__init()
 	self.commonConfig = BundleLoader.GetCommonBundleConfig()
 	self.LevelName = nil
 	self.commonSuperBundlesMounted = false
-	Hooks:Install("Terrain:Load", 999, self, self.OnTerrainLoad)
+	-- Only the VISUAL terrain of another level is dropped. Cancelling Terrain:Load makes VU hand the
+	-- engine a placeholder object in place of the TerrainStreamingTree, and VU's terrain editing
+	-- (TerrainEditing:ApplyHeightEdit, used by MapEditor) then walks a heightfield that does not
+	-- exist and takes the client down. The streaming tree of a level whose world is not created is
+	-- only data: it is never drawn and nothing collides with it.
 	Hooks:Install("VisualTerrain:Load", 999, self, self.OnTerrainLoad)
 	Events:Subscribe('Level:RegisterEntityResources', self, self.OnLevelRegisterEntityResources)
 
