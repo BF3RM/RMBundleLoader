@@ -126,7 +126,7 @@ function BundleLoader:UpdateConfig()
 
 	local s_GameMode = SharedUtils:GetCurrentGameMode()
 	if s_GameMode and self.currentLevelConfig.exceptionGameModeList then
-		for _, l_GameMode in ipairs(self.currentGameModeConfig.exceptionGameModeList) do
+		for _, l_GameMode in ipairs(self.currentLevelConfig.exceptionGameModeList) do
 			if s_GameMode:match(l_GameMode) then
 				self.currentLevelConfig = {}
 				break
@@ -218,12 +218,12 @@ function BundleLoader:GetBundles(p_Bundles, p_Compartment)
 			self:AddBundles(s_Bundles, self.currentLevelConfig.uiBundles[s_Type])
 		end
 
-		if self.currentLevelGameModeConfig.bundles and self.currentLevelGameModeConfig.uiBundles[s_Type] then
+		if self.currentLevelGameModeConfig.uiBundles and self.currentLevelGameModeConfig.uiBundles[s_Type] then
 			self:debug("Current Level + GameMode Config UI Bundles:")
 			self:AddBundles(s_Bundles, self.currentLevelGameModeConfig.uiBundles[s_Type])
 		end
 
-		if self.currentGameModeConfig.bundles and self.currentGameModeConfig.uiBundles[s_Type] then
+		if self.currentGameModeConfig.uiBundles and self.currentGameModeConfig.uiBundles[s_Type] then
 			self:debug("Current GameMode Config UI Bundles:")
 			self:AddBundles(s_Bundles, self.currentGameModeConfig.uiBundles[s_Type])
 		end
@@ -351,8 +351,56 @@ function BundleLoader:OnTerrainLoad(p_HookCtx, p_TerrainName)
 		return
 	end
 
-	self:warn("No terrain asset name specified. This means every terrain will be loaded.")
-	self:warn("Loading terrain '%s'", p_TerrainName)
+	-- No terrain named for this level. The bundles the config injects from other levels (Common's
+	-- SP_Tank, SP_Bank, Coop_009, ...) bring those levels' terrains along, and without a filter they
+	-- all load on top of this level's own. Drop the terrains under the folders of the injected levels
+	-- only: the level's own terrain does not always live under its own folder (XP4_Parl's is under
+	-- Levels/XP4_Parliament/), so anything not known to be foreign still loads, as before.
+	local s_TerrainName = p_TerrainName:lower()
+
+	for l_Folder, _ in pairs(self:InjectedLevelFolders()) do
+		if s_TerrainName:sub(1, #l_Folder) == l_Folder then
+			self:debug("Not loading terrain '%s': it belongs to injected level '%s'", p_TerrainName, l_Folder)
+			p_HookCtx:Return()
+			return
+		end
+	end
+end
+
+---Folders ("levels/sp_tank/") of the other levels whose bundles the active configs inject, never the
+---running level's own.
+---@return table<string, boolean>
+function BundleLoader:InjectedLevelFolders()
+	local s_Own = BundleLoader.LevelFolder(SharedUtils:GetLevelName())
+	local s_Folders = {}
+	local s_Configs = { self.commonConfig, self.currentLevelConfig, self.currentLevelGameModeConfig, self.currentGameModeConfig }
+
+	for _, l_Config in ipairs(s_Configs) do
+		if l_Config and l_Config.bundles then
+			for _, l_Bundles in pairs(l_Config.bundles) do
+				for _, l_Bundle in ipairs(l_Bundles) do
+					local s_Folder = BundleLoader.LevelFolder(l_Bundle)
+
+					if s_Folder and s_Folder ~= s_Own then
+						s_Folders[s_Folder] = true
+					end
+				end
+			end
+		end
+	end
+
+	return s_Folders
+end
+
+---"levels/mp_001/" for "Levels/MP_001/MP_001", or nil.
+---@param p_LevelName string|nil
+---@return string|nil
+function BundleLoader.LevelFolder(p_LevelName)
+	if type(p_LevelName) ~= "string" then
+		return nil
+	end
+
+	return p_LevelName:lower():match("^(levels/[^/]+/)")
 end
 
 -- NOTE: THIS BELOW EXPECTS A SPECIFIC STRUCTURE
