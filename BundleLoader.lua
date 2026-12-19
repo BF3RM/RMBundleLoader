@@ -29,19 +29,19 @@ if Class then
 else
 	BundleLoader = class("BundleLoader")
 
-	if DEBUG == nil then DEBUG = true end
-
+	-- These formatted their message and dropped it, so not even an error ever reached the log.
+	-- Errors and warnings always print; the per-bundle debug trace only with DEBUG = true.
 	function BundleLoader:debug(message, ...)
 		if not DEBUG then return end
-		message = string.format("[BundleLoader] DEBUG: " .. message, ...)
+		print(string.format("[BundleLoader] DEBUG: " .. message, ...))
 	end
 
 	function BundleLoader:error(message, ...)
-		message = string.format("[BundleLoader] ERROR: " .. message, ...)
+		print(string.format("[BundleLoader] ERROR: " .. message, ...))
 	end
 
 	function BundleLoader:warn(message, ...)
-		message = string.format("[BundleLoader] WARNING: " .. message, ...)
+		print(string.format("[BundleLoader] WARNING: " .. message, ...))
 	end
 end
 
@@ -281,25 +281,30 @@ end
 function BundleLoader:AddRegistries(p_Registries)
 	for l_Compartment, l_Names in pairs(p_Registries) do
 		for _, l_Name in ipairs(l_Names) do
-			self:debug("Adding RegistryContainer from '%s' to compartment %s.", l_Name, l_Compartment)
-			local s_SubWorldData = ResourceManager:SearchForDataContainer(l_Name)
-
-			if not s_SubWorldData then
-				self:error("Failed to find the SubWorldData for '%s'.", l_Name)
-				return
-			end
-
-			s_SubWorldData = SubWorldData(s_SubWorldData)
-
-			if not s_SubWorldData.registryContainer then
-				self:error("Failed to find the RegistryContainer to add for '%s'.", l_Name)
-				return
-			end
-
-			ResourceManager:AddRegistry(s_SubWorldData.registryContainer, l_Compartment)
-			::continue::
+			self:AddRegistry(l_Name, l_Compartment)
 		end
 	end
+end
+
+---Register the RegistryContainer of bundle `p_Name`'s SubWorldData in `p_Compartment`. A name that
+---cannot be resolved is reported and skipped; the others are still added.
+function BundleLoader:AddRegistry(p_Name, p_Compartment)
+	self:debug("Adding RegistryContainer from '%s' to compartment %s.", p_Name, p_Compartment)
+	local s_SubWorldData = ResourceManager:SearchForDataContainer(p_Name)
+
+	if not s_SubWorldData then
+		self:error("Failed to find the SubWorldData for '%s'.", p_Name)
+		return
+	end
+
+	s_SubWorldData = SubWorldData(s_SubWorldData)
+
+	if not s_SubWorldData.registryContainer then
+		self:error("Failed to find the RegistryContainer to add for '%s'.", p_Name)
+		return
+	end
+
+	ResourceManager:AddRegistry(s_SubWorldData.registryContainer, p_Compartment)
 end
 
 ---VEXT Shared Level:RegisterEntityResources Event
