@@ -1,11 +1,13 @@
 return {
 	terrainAssetName = 'levels/XP5_001/terrain/terrainexample',
 	superBundles = {
+		'Levels/Coop_006/Coop_006',
 		'Levels/MP_013/MP_013',
 		'Levels/Coop_003/Coop_003',
 	},
 	bundles = {
 		[ResourceCompartment.ResourceCompartment_Game] = {
+			'Levels/Coop_006/Coop_006', -- sky textures used by RealityMod's VE presets for this map
 			'Levels/Coop_009/AB00_Art_Parent',
 			'Levels/Coop_009/AB00_Art_Interior_Parent',
 			'Levels/MP_013/MP_013', -- For vodnik
@@ -18,6 +20,7 @@ return {
 	},
 	registries = {
 		[ResourceCompartment.ResourceCompartment_Game] = {
+			'Levels/Coop_006/Coop_006',
 			'levels/coop_003/ab00_art_sewer_parent',
 		},
 		[4] = {

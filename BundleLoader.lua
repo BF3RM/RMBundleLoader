@@ -29,19 +29,19 @@ if Class then
 else
 	BundleLoader = class("BundleLoader")
 
-	if DEBUG == nil then DEBUG = true end
-
+	-- These formatted their message and dropped it, so not even an error ever reached the log.
+	-- Errors and warnings always print; the per-bundle debug trace only with DEBUG = true.
 	function BundleLoader:debug(message, ...)
 		if not DEBUG then return end
-		message = string.format("[BundleLoader] DEBUG: " .. message, ...)
+		print(string.format("[BundleLoader] DEBUG: " .. message, ...))
 	end
 
 	function BundleLoader:error(message, ...)
-		message = string.format("[BundleLoader] ERROR: " .. message, ...)
+		print(string.format("[BundleLoader] ERROR: " .. message, ...))
 	end
 
 	function BundleLoader:warn(message, ...)
-		message = string.format("[BundleLoader] WARNING: " .. message, ...)
+		print(string.format("[BundleLoader] WARNING: " .. message, ...))
 	end
 end
 
@@ -61,7 +61,11 @@ function BundleLoader:__init()
 	self.commonConfig = BundleLoader.GetCommonBundleConfig()
 	self.LevelName = nil
 	self.commonSuperBundlesMounted = false
-	Hooks:Install("Terrain:Load", 999, self, self.OnTerrainLoad)
+	-- Only the VISUAL terrain of another level is dropped. Cancelling Terrain:Load makes VU hand the
+	-- engine a placeholder object in place of the TerrainStreamingTree, and VU's terrain editing
+	-- (TerrainEditing:ApplyHeightEdit, used by MapEditor) then walks a heightfield that does not
+	-- exist and takes the client down. The streaming tree of a level whose world is not created is
+	-- only data: it is never drawn and nothing collides with it.
 	Hooks:Install("VisualTerrain:Load", 999, self, self.OnTerrainLoad)
 	Events:Subscribe('Level:RegisterEntityResources', self, self.OnLevelRegisterEntityResources)
 
@@ -126,7 +130,7 @@ function BundleLoader:UpdateConfig()
 
 	local s_GameMode = SharedUtils:GetCurrentGameMode()
 	if s_GameMode and self.currentLevelConfig.exceptionGameModeList then
-		for _, l_GameMode in ipairs(self.currentGameModeConfig.exceptionGameModeList) do
+		for _, l_GameMode in ipairs(self.currentLevelConfig.exceptionGameModeList) do
 			if s_GameMode:match(l_GameMode) then
 				self.currentLevelConfig = {}
 				break
@@ -218,12 +222,12 @@ function BundleLoader:GetBundles(p_Bundles, p_Compartment)
 			self:AddBundles(s_Bundles, self.currentLevelConfig.uiBundles[s_Type])
 		end
 
-		if self.currentLevelGameModeConfig.bundles and self.currentLevelGameModeConfig.uiBundles[s_Type] then
+		if self.currentLevelGameModeConfig.uiBundles and self.currentLevelGameModeConfig.uiBundles[s_Type] then
 			self:debug("Current Level + GameMode Config UI Bundles:")
 			self:AddBundles(s_Bundles, self.currentLevelGameModeConfig.uiBundles[s_Type])
 		end
 
-		if self.currentGameModeConfig.bundles and self.currentGameModeConfig.uiBundles[s_Type] then
+		if self.currentGameModeConfig.uiBundles and self.currentGameModeConfig.uiBundles[s_Type] then
 			self:debug("Current GameMode Config UI Bundles:")
 			self:AddBundles(s_Bundles, self.currentGameModeConfig.uiBundles[s_Type])
 		end
@@ -277,25 +281,30 @@ end
 function BundleLoader:AddRegistries(p_Registries)
 	for l_Compartment, l_Names in pairs(p_Registries) do
 		for _, l_Name in ipairs(l_Names) do
-			self:debug("Adding RegistryContainer from '%s' to compartment %s.", l_Name, l_Compartment)
-			local s_SubWorldData = ResourceManager:SearchForDataContainer(l_Name)
-
-			if not s_SubWorldData then
-				self:error("Failed to find the SubWorldData for '%s'.", l_Name)
-				return
-			end
-
-			s_SubWorldData = SubWorldData(s_SubWorldData)
-
-			if not s_SubWorldData.registryContainer then
-				self:error("Failed to find the RegistryContainer to add for '%s'.", l_Name)
-				return
-			end
-
-			ResourceManager:AddRegistry(s_SubWorldData.registryContainer, l_Compartment)
-			::continue::
+			self:AddRegistry(l_Name, l_Compartment)
 		end
 	end
+end
+
+---Register the RegistryContainer of bundle `p_Name`'s SubWorldData in `p_Compartment`. A name that
+---cannot be resolved is reported and skipped; the others are still added.
+function BundleLoader:AddRegistry(p_Name, p_Compartment)
+	self:debug("Adding RegistryContainer from '%s' to compartment %s.", p_Name, p_Compartment)
+	local s_SubWorldData = ResourceManager:SearchForDataContainer(p_Name)
+
+	if not s_SubWorldData then
+		self:error("Failed to find the SubWorldData for '%s'.", p_Name)
+		return
+	end
+
+	s_SubWorldData = SubWorldData(s_SubWorldData)
+
+	if not s_SubWorldData.registryContainer then
+		self:error("Failed to find the RegistryContainer to add for '%s'.", p_Name)
+		return
+	end
+
+	ResourceManager:AddRegistry(s_SubWorldData.registryContainer, p_Compartment)
 end
 
 ---VEXT Shared Level:RegisterEntityResources Event
@@ -351,8 +360,56 @@ function BundleLoader:OnTerrainLoad(p_HookCtx, p_TerrainName)
 		return
 	end
 
-	self:warn("No terrain asset name specified. This means every terrain will be loaded.")
-	self:warn("Loading terrain '%s'", p_TerrainName)
+	-- No terrain named for this level. The bundles the config injects from other levels (Common's
+	-- SP_Tank, SP_Bank, Coop_009, ...) bring those levels' terrains along, and without a filter they
+	-- all load on top of this level's own. Drop the terrains under the folders of the injected levels
+	-- only: the level's own terrain does not always live under its own folder (XP4_Parl's is under
+	-- Levels/XP4_Parliament/), so anything not known to be foreign still loads, as before.
+	local s_TerrainName = p_TerrainName:lower()
+
+	for l_Folder, _ in pairs(self:InjectedLevelFolders()) do
+		if s_TerrainName:sub(1, #l_Folder) == l_Folder then
+			self:debug("Not loading terrain '%s': it belongs to injected level '%s'", p_TerrainName, l_Folder)
+			p_HookCtx:Return()
+			return
+		end
+	end
+end
+
+---Folders ("levels/sp_tank/") of the other levels whose bundles the active configs inject, never the
+---running level's own.
+---@return table<string, boolean>
+function BundleLoader:InjectedLevelFolders()
+	local s_Own = BundleLoader.LevelFolder(SharedUtils:GetLevelName())
+	local s_Folders = {}
+	local s_Configs = { self.commonConfig, self.currentLevelConfig, self.currentLevelGameModeConfig, self.currentGameModeConfig }
+
+	for _, l_Config in ipairs(s_Configs) do
+		if l_Config and l_Config.bundles then
+			for _, l_Bundles in pairs(l_Config.bundles) do
+				for _, l_Bundle in ipairs(l_Bundles) do
+					local s_Folder = BundleLoader.LevelFolder(l_Bundle)
+
+					if s_Folder and s_Folder ~= s_Own then
+						s_Folders[s_Folder] = true
+					end
+				end
+			end
+		end
+	end
+
+	return s_Folders
+end
+
+---"levels/mp_001/" for "Levels/MP_001/MP_001", or nil.
+---@param p_LevelName string|nil
+---@return string|nil
+function BundleLoader.LevelFolder(p_LevelName)
+	if type(p_LevelName) ~= "string" then
+		return nil
+	end
+
+	return p_LevelName:lower():match("^(levels/[^/]+/)")
 end
 
 -- NOTE: THIS BELOW EXPECTS A SPECIFIC STRUCTURE
