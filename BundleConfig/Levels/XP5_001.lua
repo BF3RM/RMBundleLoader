@@ -1,3 +1,11 @@
+-- Why each bundle is loaded:
+-- Levels/Coop_006/Coop_006: cliffs, boulders, rock formations, propane tank, small bridge; also sky textures for RealityMod
+-- Levels/Coop_009/AB00_Art_Parent: arcade and its pillar, telephone booth, cables
+-- Levels/Coop_009/AB00_Art_Interior_Parent: interior props: wooden table, chair and shelf, ammo box, ceiling fan, cellar. Coop_009 itself is in Common
+-- Levels/MP_013/MP_013: warehouse parts, concrete walls and blocks, desert bushes, catwalk stairs, fences; the level that ConquestLarge belongs to
+-- Levels/Coop_003/ab00_art_sewer_parent: the 10 m ladder (props/streetprops/ladder_10m). Coop_003 is its level
+-- Levels/MP_013/ConquestLarge: Vodnik (T-90, M1A2, AH-6 and Z-11W are in it too)
+
 return {
 	terrainAssetName = 'levels/XP5_001/terrain/terrainexample',
 	superBundles = {
@@ -10,7 +18,7 @@ return {
 			'Levels/Coop_006/Coop_006', -- sky textures used by RealityMod's VE presets for this map
 			'Levels/Coop_009/AB00_Art_Parent',
 			'Levels/Coop_009/AB00_Art_Interior_Parent',
-			'Levels/MP_013/MP_013', -- For vodnik
+			'Levels/MP_013/MP_013',
 			'Levels/Coop_003/Coop_003',
 			'levels/coop_003/ab00_art_sewer_parent'
 		},

@@ -1,3 +1,10 @@
+-- Why each bundle is loaded:
+-- Levels/SP_Tank/DesertFort: HESCO rows, sandbags, razor wire, concrete barriers, containers. SP_Tank is its level
+-- Levels/SP_Bank/SP_Bank: vault doors, room doors, fires, smoke pillars, flying paper; the level that Ride_SUB belongs to
+-- Levels/SP_Bank/Ride_SUB: double metal doors and their logic
+-- Levels/Coop_009/Coop_009: building blocks, backdrop buildings, cafe counter
+-- Levels/MP_001/Conquest_Large: Vodnik, Kornet, TOW, BMP-2, LAV-25. MP_001 is its level
+--
 -- Loaded on EVERY level. Do not add another level's main bundle (Levels/X/X) here unless no
 -- level places the same destructible content: a level bundle carries its placed breakables, and
 -- when the running level places the same one (e.g. me_house01_garage_destruction, shared by

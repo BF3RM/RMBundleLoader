@@ -1,3 +1,9 @@
+-- Why each bundle is loaded:
+-- Levels/XP3_Alborz/XP3_Alborz: pine trees, farmland fence, research building, military table, radar dome stairs
+-- Levels/MP_003/MP_003: construction site walls and stairs, chairs, jersey barriers, ceiling and work lights; the level that ConquestLarge belongs to
+-- Levels/Coop_003/ab00_art_sewer_parent: the 10 m ladder (props/streetprops/ladder_10m). Coop_003 is its level
+-- Levels/MP_003/ConquestLarge: Vodnik, Kornet, TOW, BMP-2, LAV-25, T-90
+
 return {
 	terrainAssetName = 'levels/XP5_004/XP5_004_Terrain/XP5_004_Terrain',
 	superBundles = {
@@ -9,7 +15,7 @@ return {
 	bundles = {
 		[ResourceCompartment.ResourceCompartment_Game] = {
 			'Levels/XP3_Alborz/XP3_Alborz',
-			'Levels/MP_003/MP_003', -- For vodnik
+			'Levels/MP_003/MP_003',
 			'Levels/Coop_003/Coop_003',
 			'levels/coop_003/ab00_art_sewer_parent'
 		},
