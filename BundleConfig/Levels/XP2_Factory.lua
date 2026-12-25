@@ -1,3 +1,6 @@
+-- Why each bundle is loaded:
+-- Levels/Coop_003/ab00_art_sewer_parent: the 10 m ladder (props/streetprops/ladder_10m). Coop_003 is its level
+
 return {
 	terrainAssetName = nil, --XPACK1_001_Terrain.txt/json
 	superBundles = {
