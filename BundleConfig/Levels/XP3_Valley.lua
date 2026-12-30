@@ -1,6 +1,7 @@
 return {
 	terrainAssetName = 'Levels/MP_Canyon/MP_Canyon_Terrain/MP_Canyon_Terrain/MP_Canyon_Terrain',
 	superBundles = {
+		'Xp5Chunks',
 		'levels/XP5_002/XP5_002'
 	},
 	bundles = {
